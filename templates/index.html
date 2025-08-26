@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Code Converter - Home{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container">
+        <h1 class="hero-title">Code Converter</h1>
+        <p class="hero-subtitle">Transform your code between Java and Python with ease</p>
+        
+        {% if not session.user_id %}
+            <div class="mb-4">
+                <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-3">
+                    <i class="fas fa-user-plus"></i> Get Started
+                </a>
+                <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-sign-in-alt"></i> Login
+                </a>
+            </div>
+        {% else %}
+            <div class="mb-4">
+                <a href="{{ url_for('main') }}" class="btn btn-primary btn-lg">
+                    <i class="fas fa-code"></i> Start Converting
+                </a>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card conversion-card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fab fa-java"></i>
+                    </div>
+                    <h5 class="card-title">Java to Python</h5>
+                    <p class="card-text">Convert your Java code to Python with intelligent syntax transformation and keyword mapping.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card conversion-card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fab fa-python"></i>
+                    </div>
+                    <h5 class="card-title">Python to Java</h5>
+                    <p class="card-text">Transform Python code to Java with proper type declarations and syntax adjustments.</p>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card conversion-card h-100">
+                <div class="card-body text-center">
+                    <div class="feature-icon">
+                        <i class="fas fa-shield-alt"></i>
+                    </div>
+                    <h5 class="card-title">Secure & Private</h5>
+                    <p class="card-text">Your code is processed securely with user authentication and session management.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mt-5">
+        <div class="col-lg-8 mx-auto">
+            <div class="card">
+                <div class="card-header">
+                    <h4 class="mb-0"><i class="fas fa-info-circle"></i> How It Works</h4>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-user-plus text-primary"></i> 1. Register & Login</h6>
+                            <p class="text-muted">Create your account with secure password hashing and login to access the converter.</p>
+                            
+                            <h6><i class="fas fa-code text-primary"></i> 2. Paste Your Code</h6>
+                            <p class="text-muted">Enter your Java or Python code in the input area with syntax highlighting.</p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6><i class="fas fa-exchange-alt text-primary"></i> 3. Select Conversion</h6>
+                            <p class="text-muted">Choose between Java to Python or Python to Java conversion.</p>
+                            
+                            <h6><i class="fas fa-magic text-primary"></i> 4. Get Results</h6>
+                            <p class="text-muted">Receive your converted code with proper syntax and formatting.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

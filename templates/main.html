@@ -1,0 +1,400 @@
+{% extends "base.html" %}
+
+{% block title %}Code Converter - Main{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-code"></i> Code Converter Tool
+                </h4>
+            </div>
+            <div class="card-body">
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <label for="conversion_type" class="form-label">
+                            <i class="fas fa-exchange-alt"></i> Conversion Type
+                        </label>
+                        <select class="form-select" id="conversion_type">
+                            <option value="java_to_python">Java → Python</option>
+                            <option value="python_to_java">Python → Java</option>
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label for="conversion_mode" class="form-label">
+                            <i class="fas fa-cog"></i> Conversion Mode
+                        </label>
+                        <select class="form-select" id="conversion_mode">
+                            {% if has_ai %}
+                                <option value="ai">AI-Powered (Recommended)</option>
+                                <option value="custom">Custom Logic</option>
+                            {% else %}
+                                <option value="custom">Custom Logic (No AI APIs configured)</option>
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="col-md-4 d-flex align-items-end">
+                        <button type="button" class="btn btn-primary" id="convert_btn">
+                            <i class="fas fa-magic"></i> Convert Code
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary ms-2" id="clear_btn">
+                            <i class="fas fa-trash"></i> Clear
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-6">
+                        <label for="source_code" class="form-label">
+                            <i class="fas fa-file-code"></i> Source Code
+                        </label>
+                        <textarea class="form-control code-editor" id="source_code" rows="20" 
+                                  placeholder="Enter your code here..."></textarea>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <label for="converted_code" class="form-label">
+                            <i class="fas fa-file-alt"></i> Converted Code
+                        </label>
+                        <textarea class="form-control code-editor" id="converted_code" rows="20" 
+                                  placeholder="Converted code will appear here..." readonly></textarea>
+                    </div>
+                </div>
+                
+                <div class="row mt-3">
+                    <div class="col-12">
+                        <div id="conversion_info" class="alert alert-info" style="display: none;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Conversion Details:</strong>
+                                    <span id="provider_info"></span>
+                                </div>
+                                {% if has_ai %}
+                                    <div class="badge bg-success">
+                                        <i class="fas fa-robot"></i> AI Available
+                                    </div>
+                                {% else %}
+                                    <div class="badge bg-warning">
+                                        <i class="fas fa-exclamation-triangle"></i> Custom Logic Only
+                                    </div>
+                                {% endif %}
+                            </div>
+                            <div id="explanation_text" class="mt-2" style="display: none;">
+                                <small class="text-muted" id="explanation_content"></small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12">
+                        <div id="conversion_status" class="alert" style="display: none;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- AI Configuration Modal -->
+<div class="modal fade" id="aiConfigModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="fas fa-robot"></i> AI Configuration
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    To enable AI-powered conversions, set the following environment variables:
+                </div>
+                
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fab fa-openai fa-2x mb-2 text-primary"></i>
+                                <h6>OpenAI GPT-4</h6>
+                                <p class="small text-muted">Most accurate conversions</p>
+                                <code class="small">OPENAI_API_KEY</code>
+                                <div class="mt-2">
+                                    {% if 'OpenAI GPT-4' in available_providers %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Not configured</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fas fa-brain fa-2x mb-2 text-info"></i>
+                                <h6>Anthropic Claude</h6>
+                                <p class="small text-muted">Excellent code understanding</p>
+                                <code class="small">ANTHROPIC_API_KEY</code>
+                                <div class="mt-2">
+                                    {% if 'Anthropic Claude' in available_providers %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Not configured</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-4">
+                        <div class="card">
+                            <div class="card-body text-center">
+                                <i class="fab fa-google fa-2x mb-2 text-warning"></i>
+                                <h6>Google Gemini</h6>
+                                <p class="small text-muted">Fast and reliable</p>
+                                <code class="small">GOOGLE_API_KEY</code>
+                                <div class="mt-2">
+                                    {% if 'Google Gemini' in available_providers %}
+                                        <span class="badge bg-success">Available</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">Not configured</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-4">
+                    <h6>How to get API keys:</h6>
+                    <ul class="small">
+                        <li><strong>OpenAI:</strong> Visit <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a></li>
+                        <li><strong>Anthropic:</strong> Visit <a href="https://console.anthropic.com/" target="_blank">console.anthropic.com</a></li>
+                        <li><strong>Google:</strong> Visit <a href="https://makersuite.google.com/app/apikey" target="_blank">makersuite.google.com/app/apikey</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Examples Modal -->
+<div class="modal fade" id="examplesModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Code Examples</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Java Example:</h6>
+                        <pre><code class="language-java">public class HelloWorld {
+    public static void main(String[] args) {
+        System.out.println("Hello, World!");
+        
+        // Array example
+        int[] numbers = {1, 2, 3, 4, 5};
+        for (int i = 0; i < 5; i++) {
+            System.out.println("Count: " + i);
+        }
+        
+        // String operations
+        String message = "Hello";
+        System.out.println(message.toUpperCase());
+        
+        int number = 10;
+        if (number > 5) {
+            System.out.println("Number is greater than 5");
+        } else {
+            System.out.println("Number is 5 or less");
+        }
+        
+        // Exception handling
+        try {
+            int result = 10 / 0;
+        } catch (ArithmeticException e) {
+            System.out.println("Division by zero!");
+        }
+    }
+}</code></pre>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Python Example:</h6>
+                        <pre><code class="language-python">def greet(name):
+    print(f"Hello, {name}!")
+
+def main():
+    greet("World")
+    
+    # List example
+    numbers = [1, 2, 3, 4, 5]
+    for i in range(5):
+        print(f"Count: {i}")
+    
+    # String operations
+    message = "Hello"
+    print(message.upper())
+    
+    number = 10
+    if number > 5:
+        print("Number is greater than 5")
+    else:
+        print("Number is 5 or less")
+    
+    # Exception handling
+    try:
+        result = 10 / 0
+    except ZeroDivisionError:
+        print("Division by zero!")
+
+if __name__ == "__main__":
+    main()</code></pre>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Examples Button -->
+<div class="position-fixed bottom-0 end-0 p-3" style="z-index: 1000;">
+    <button type="button" class="btn btn-info" data-bs-toggle="modal" data-bs-target="#examplesModal">
+        <i class="fas fa-lightbulb"></i> Examples
+    </button>
+    <button type="button" class="btn btn-secondary mt-2" data-bs-toggle="modal" data-bs-target="#aiConfigModal">
+        <i class="fas fa-cog"></i> AI Config
+    </button>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const convertBtn = document.getElementById('convert_btn');
+    const clearBtn = document.getElementById('clear_btn');
+    const sourceCode = document.getElementById('source_code');
+    const convertedCode = document.getElementById('converted_code');
+    const conversionType = document.getElementById('conversion_type');
+    const conversionMode = document.getElementById('conversion_mode');
+    const statusDiv = document.getElementById('conversion_status');
+    const conversionInfo = document.getElementById('conversion_info');
+    const providerInfo = document.getElementById('provider_info');
+    const explanationText = document.getElementById('explanation_text');
+    const explanationContent = document.getElementById('explanation_content');
+    
+    convertBtn.addEventListener('click', function() {
+        const code = sourceCode.value.trim();
+        if (!code) {
+            showStatus('Please enter some code to convert.', 'warning');
+            return;
+        }
+        
+        convertBtn.disabled = true;
+        convertBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Converting...';
+        
+        // Hide previous results
+        hideStatus();
+        conversionInfo.style.display = 'none';
+        
+        fetch('/convert', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                source_code: code,
+                conversion_type: conversionType.value,
+                use_ai: conversionMode.value === 'ai'
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.error) {
+                showStatus(data.error, 'danger');
+                convertedCode.value = '';
+                conversionInfo.style.display = 'none';
+            } else {
+                convertedCode.value = data.converted_code;
+                showStatus('Code converted successfully!', 'success');
+                
+                // Show conversion info
+                providerInfo.textContent = `Converted using ${data.provider}`;
+                conversionInfo.style.display = 'block';
+                
+                // Show explanation if available
+                if (data.explanation && data.explanation.trim()) {
+                    explanationContent.textContent = data.explanation;
+                    explanationText.style.display = 'block';
+                } else {
+                    explanationText.style.display = 'none';
+                }
+            }
+        })
+        .catch(error => {
+            showStatus('An error occurred during conversion.', 'danger');
+            console.error('Error:', error);
+        })
+        .finally(() => {
+            convertBtn.disabled = false;
+            convertBtn.innerHTML = '<i class="fas fa-magic"></i> Convert Code';
+        });
+    });
+    
+    clearBtn.addEventListener('click', function() {
+        sourceCode.value = '';
+        convertedCode.value = '';
+        hideStatus();
+        conversionInfo.style.display = 'none';
+    });
+    
+    function showStatus(message, type) {
+        statusDiv.className = `alert alert-${type}`;
+        statusDiv.textContent = message;
+        statusDiv.style.display = 'block';
+        
+        setTimeout(() => {
+            hideStatus();
+        }, 5000);
+    }
+    
+    function hideStatus() {
+        statusDiv.style.display = 'none';
+    }
+    
+    // Auto-resize textareas
+    function autoResize(textarea) {
+        textarea.style.height = 'auto';
+        textarea.style.height = textarea.scrollHeight + 'px';
+    }
+    
+    sourceCode.addEventListener('input', function() {
+        autoResize(this);
+    });
+    
+    // Load API status on page load
+    fetch('/api_status')
+        .then(response => response.json())
+        .then(data => {
+            if (!data.has_any) {
+                // Show info about AI configuration
+                const infoDiv = document.createElement('div');
+                infoDiv.className = 'alert alert-warning mt-3';
+                infoDiv.innerHTML = `
+                    <i class="fas fa-info-circle"></i>
+                    <strong>AI Enhancement Available:</strong> 
+                    Configure API keys to enable advanced AI-powered code conversion.
+                    <button type="button" class="btn btn-sm btn-outline-primary ms-2" data-bs-toggle="modal" data-bs-target="#aiConfigModal">
+                        Configure AI
+                    </button>
+                `;
+                document.querySelector('.card-body').appendChild(infoDiv);
+            }
+        })
+        .catch(error => console.log('Could not load API status'));
+});
+</script>
+{% endblock %}
